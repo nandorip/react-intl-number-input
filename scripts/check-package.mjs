@@ -103,6 +103,8 @@ assert.equal(container.querySelector('button').disabled, true);
 act(() => { if (root) root.unmount(); else ReactDOM.unmountComponentAtNode(container); });
 console.log('CJS, SSR and DOM checks passed with React ' + React.version);
 dom.window.close();
+// React 16/17's scheduler can retain a MessagePort after the JSDOM window closes.
+process.exit(0);
 `);
   execFileSync(process.execPath, ['smoke.cjs'], { cwd: consumer, stdio: 'inherit' });
   execFileSync(process.execPath, ['--input-type=module', '-e', `

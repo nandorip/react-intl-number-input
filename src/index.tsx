@@ -1,7 +1,8 @@
-import React, {
+import React from 'react';
+const {
   useState, useMemo, useCallback, useEffect, useLayoutEffect, useRef,
   useImperativeHandle, memo, forwardRef,
-} from 'react';
+} = React;
 import {
   resolveLocale, clampToBounds, createDigitMap, stripAffixes,
   parseNumber, preserveAffixEdit, addStep,
