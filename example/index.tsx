@@ -161,6 +161,142 @@ const EXAMPLES: DemoCardProps[] = [
   },
 ];
 
+function Playground() {
+  const [locale, setLocale] = useState('pt-BR');
+  const [currency, setCurrency] = useState('BRL');
+  const [precision, setPrecision] = useState('2');
+  const [prefix, setPrefix] = useState('');
+  const [suffix, setSuffix] = useState('');
+  const [allowEmpty, setAllowEmpty] = useState(false);
+  const [entryMode, setEntryMode] = useState<'atm' | 'direct'>('atm');
+  const [showStepButtons, setShowStepButtons] = useState(true);
+  const [value, setValue] = useState<number>(1234.56);
+  const [maskedValue, setMaskedValue] = useState('R$\u00a01.234,56');
+  const [copied, setCopied] = useState(false);
+
+  const parsedPrecision = precision === '' ? undefined : Number(precision);
+  const jsxLines = [
+    '<IntlNumberInput',
+    `  locale="${locale}"`,
+    currency ? `  currency="${currency}"` : null,
+    parsedPrecision !== undefined ? `  precision={${parsedPrecision}}` : null,
+    prefix ? `  prefix="${prefix}"` : null,
+    suffix ? `  suffix="${suffix}"` : null,
+    entryMode === 'direct' ? '  entryMode="direct"' : null,
+    allowEmpty ? '  allowEmpty\n  placeholder="Type an amount"' : null,
+    showStepButtons ? '  showStepButtons' : null,
+    '  value={value}',
+    '  onChange={(_e, nextValue) => setValue(nextValue)}',
+    '/>',
+  ].filter(Boolean).join('\n');
+
+  const copySnippet = () => {
+    navigator.clipboard?.writeText(jsxLines).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    }).catch(() => {});
+  };
+
+  return (
+    <section className="playground" aria-label="Interactive Playground">
+      <div className="playground-header">
+        <h2>Interactive Playground</h2>
+        <span className="playground-badge">Zero dependencies · Live JSX</span>
+      </div>
+      <div className="playground-controls">
+        <label className="playground-control">
+          Locale
+          <select value={locale} onChange={(e) => setLocale(e.target.value)}>
+            <option value="en-US">en-US</option>
+            <option value="pt-BR">pt-BR</option>
+            <option value="de-DE">de-DE</option>
+            <option value="ja-JP">ja-JP</option>
+            <option value="ar-EG">ar-EG</option>
+          </select>
+        </label>
+        <label className="playground-control">
+          Currency (ISO 4217)
+          <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            <option value="">None</option>
+            <option value="BRL">BRL</option>
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+            <option value="JPY">JPY</option>
+          </select>
+        </label>
+        <label className="playground-control">
+          Precision
+          <select value={precision} onChange={(e) => setPrecision(e.target.value)}>
+            <option value="">Auto (currency)</option>
+            <option value="0">0</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+          </select>
+        </label>
+        <label className="playground-control">
+          Prefix override
+          <input value={prefix} placeholder="Auto" onChange={(e) => setPrefix(e.target.value)} />
+        </label>
+        <label className="playground-control">
+          Suffix override
+          <input value={suffix} placeholder="Auto" onChange={(e) => setSuffix(e.target.value)} />
+        </label>
+      </div>
+      <div className="playground-toggles">
+        <label>
+          <input type="checkbox" checked={entryMode === 'direct'} onChange={(e) => setEntryMode(e.target.checked ? 'direct' : 'atm')} />
+          entryMode=&quot;direct&quot;
+        </label>
+        <label>
+          <input type="checkbox" checked={allowEmpty} onChange={(e) => setAllowEmpty(e.target.checked)} />
+          allowEmpty
+        </label>
+        <label>
+          <input type="checkbox" checked={showStepButtons} onChange={(e) => setShowStepButtons(e.target.checked)} />
+          showStepButtons
+        </label>
+      </div>
+      <div className="demo-field">
+        <IntlNumberInput
+          controlled
+          aria-label="Playground input"
+          className="demo-input"
+          locale={locale}
+          currency={currency || undefined}
+          precision={parsedPrecision}
+          prefix={prefix || undefined}
+          suffix={suffix || undefined}
+          entryMode={entryMode}
+          allowEmpty={allowEmpty}
+          placeholder={allowEmpty ? 'Type an amount' : undefined}
+          showStepButtons={showStepButtons}
+          value={value}
+          onChange={(_e, nextValue, nextMasked) => {
+            setValue(nextValue);
+            setMaskedValue(nextMasked);
+          }}
+        />
+      </div>
+      <dl className="readout">
+        <dt>value</dt>
+        <dd>{Number.isNaN(value) ? 'NaN (empty)' : value}</dd>
+        <dt>maskedValue</dt>
+        <dd>{maskedValue || '""'}</dd>
+      </dl>
+      <div className="playground-code">
+        <div className="playground-code-top">
+          <span>JSX Snippet</span>
+          <button type="button" className="copy-btn" onClick={copySnippet}>
+            {copied ? 'Copied!' : 'Copy JSX'}
+          </button>
+        </div>
+        <pre><code>{jsxLines}</code></pre>
+      </div>
+    </section>
+  );
+}
+
 function App() {
   return (
     <div className="demo">
@@ -173,6 +309,8 @@ function App() {
           typing 1250 becomes 12.50.
         </p>
       </header>
+
+      <Playground />
 
       <main className="demo-grid">
         {EXAMPLES.map((example) => (
