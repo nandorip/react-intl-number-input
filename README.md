@@ -1,8 +1,22 @@
 # react-intl-number-input
 
-A React number input with implied decimal places and locale formatting through `Intl.NumberFormat`. For money-style entry, typing `1234` with two decimal places produces `12.34`.
+[![npm version](https://img.shields.io/npm/v/react-intl-number-input.svg)](https://www.npmjs.com/package/react-intl-number-input)
+[![npm downloads](https://img.shields.io/npm/dm/react-intl-number-input.svg)](https://www.npmjs.com/package/react-intl-number-input)
+[![CI](https://github.com/nandorip/react-intl-number-input/actions/workflows/ci.yml/badge.svg)](https://github.com/nandorip/react-intl-number-input/actions/workflows/ci.yml)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](https://www.npmjs.com/package/react-intl-number-input)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[Interactive demo](https://nandorip.github.io/react-intl-number-input/)
+A lightweight, zero-dependency React number & currency input powered by native `Intl.NumberFormat`. Built for money-style (ATM) entry: typing `1234` with two decimal places produces `12.34`.
+
+**[Try the Interactive Playground & Demo →](https://nandorip.github.io/react-intl-number-input/)**
+
+## Why `react-intl-number-input`?
+
+- **Zero runtime dependencies** — tiny footprint, no transitive bloat.
+- **Native `Intl.NumberFormat` + ISO 4217 `currency`** — automatic locale separators, currency symbols (`BRL`, `USD`, `EUR`, `JPY`, etc.), and localized digits (Arabic-Indic, Han decimal, Unicode math digits).
+- **Clearable & placeholder-friendly** — opt-in `allowEmpty` lets users clear the field and display `placeholder`.
+- **Accessible by default** — `role="spinbutton"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-valuetext`, `ArrowUp`/`ArrowDown` (+ `Shift` for 10x step).
+- **React 16.8–19 & SSR ready** — dual CJS/ESM builds, strict TypeScript types, `forwardRef`, and headless `renderControls`.
 
 ## Requirements
 
@@ -81,12 +95,16 @@ ReactDOM.render(<App />, document.getElementById('root'));
 
 | Name | Type | Default | Description |
 | --- | --- | :---: | --- |
-| value | `number` \| `string` | `0` | Initial/synchronized value; numbers use numeric units, strings use implied-decimal parsing |
+| value | `number` \| `string` \| `null` | `0` | Initial/synchronized value; numbers use numeric units, strings use implied-decimal parsing |
 | controlled | `boolean` | `false` | Keep `value` authoritative, including when the parent rejects an edit |
+| allowEmpty | `boolean` | `false` | Allow clearing the input to `""` (emits `NaN` as numeric value) and showing `placeholder` |
+| entryMode | `'atm'` \| `'direct'` | `'atm'` | `'atm'` shifts digits right-to-left; `'direct'` lets users type the decimal separator explicitly |
+| formValueMode | `'masked'` \| `'numeric'` | `'masked'` | When `name` is set, `'numeric'` submits the unformatted number via a hidden input |
 | locale | `string` | `'en-US'` | BCP 47 language tag ([Intl locales](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl#locale_identification_and_negotiation)) |
-| prefix | `string` | `''` | Prefix shown in the masked value |
-| suffix | `string` | `''` | Suffix shown in the masked value |
-| precision | `number` | `2` | Fraction digits (clamped to `0`–`20`) |
+| currency | `string` | — | ISO 4217 currency code (e.g. `'BRL'`, `'USD'`, `'EUR'`, `'JPY'`); derives symbol and default `precision` |
+| prefix | `string` | `''` | Prefix shown in the masked value (overrides `currency` prefix) |
+| suffix | `string` | `''` | Suffix shown in the masked value (overrides `currency` suffix) |
+| precision | `number` | `2` | Fraction digits (clamped to `0`–`20`; defaults to the currency's fraction digits when `currency` is set) |
 | onChange | `function` | — | `(event, value, maskedValue) => void` |
 | onBlur | `function` | — | `(event, value, maskedValue) => void` |
 | disabled | `boolean` | `false` | Disables the input |
@@ -167,6 +185,16 @@ Associate each input with a visible `<label htmlFor="...">`, `aria-labelledby`, 
 ```javascript
 // maskedValue: 12.50% — type digits only; decimal is implied by precision
 <IntlNumberInput value={12.5} suffix="%" precision={2} />
+```
+
+```javascript
+// Native ISO 4217 currency formatting (R$ 1.234,56)
+<IntlNumberInput value={1234.56} locale="pt-BR" currency="BRL" />
+```
+
+```javascript
+// Clearable input with placeholder (emits NaN when empty)
+<IntlNumberInput allowEmpty placeholder="Enter an amount" />
 ```
 
 ```javascript

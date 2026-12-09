@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-28
+
+### Added
+
+- Native ISO 4217 `currency` prop to derive currency affixes and default precision via `Intl.NumberFormat` (overridable by `prefix`, `suffix`, and `precision`).
+- Opt-in `allowEmpty` prop (with `value` accepting `null`) to allow clearing the input to `""` and showing `placeholder`.
+- `entryMode` prop (`'atm'` default or `'direct'`) for explicit decimal separator input.
+- `formValueMode` prop (`'masked'` default or `'numeric'`) to submit unformatted numeric values via a hidden `<input>` when `name` is set.
+- Smart `onPaste` handling for formatted currency and spreadsheet numbers across locales.
+
+### Fixed
+
+- Respect the locale's decimal separator in `parsePastedNumber` for 3-digit fractional values (e.g. `1,234` in `pt-BR`).
+- Stabilize `useImperativeHandle` dependencies so callback refs are not re-invoked on every render.
+
+### Security & Maintenance
+
+- Add `overrides` for `glob` and `minimatch` in `package.json` to eliminate transitive `devDependency` vulnerabilities (`npm audit`: 0 vulnerabilities).
+- Update `gh-pages` to `^6.3.0` and remove generated `example/dist` artifacts from Git tracking.
+
 ## [0.9.1] - 2026-11-06
 
 ### Fixed

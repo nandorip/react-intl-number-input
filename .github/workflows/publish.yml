@@ -17,22 +17,45 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: npm
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
           registry-url: 'https://registry.npmjs.org'
+
+      - name: Validate release tag and npm dist-tag
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          NPM_TAG: ${{ github.event.inputs.tag || 'latest' }}
+        run: |
+          node -e '
+            const { version } = require("./package.json");
+            if (process.env.EVENT_NAME === "release" && process.env.RELEASE_TAG !== `v${version}`) {
+              console.error(`Release tag (${process.env.RELEASE_TAG}) does not match package.json version (v${version}).`);
+              process.exit(1);
+            }
+            if (!/^[a-zA-Z0-9-]+$/.test(process.env.NPM_TAG)) {
+              console.error(`Invalid npm dist-tag: ${process.env.NPM_TAG}`);
+              process.exit(1);
+            }
+          '
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify package and tests
-        run: npm run check
+      - name: Audit dependencies
+        run: npm audit --audit-level=moderate
 
+      # `prepublishOnly` in package.json runs `npm run check` automatically before publishing.
       - name: Publish to npm with provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

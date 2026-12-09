@@ -223,3 +223,137 @@ test('invalid bounds and multipliers do not poison numeric state', () => {
   expect(input()).not.toHaveAttribute('aria-valuemin');
   expect(input()).not.toHaveAttribute('aria-valuemax');
 });
+
+test('custom control callbacks keep stable references across value updates', () => {
+  const seen: ControlsRenderProps[] = [];
+  render(<IntlNumberInput renderControls={(props) => { seen.push(props); return null; }} />);
+  fireEvent.change(input(), { target: { value: '1234' } });
+  expect(seen.length).toBeGreaterThanOrEqual(2);
+  const first = seen[0];
+  const last = seen[seen.length - 1];
+  expect(last.increment).toBe(first.increment);
+  expect(last.decrement).toBe(first.decrement);
+  expect(last.setValue).toBe(first.setValue);
+});
+
+test('rejected suffix edit keeps caret before numeric suffix', () => {
+  render(<IntlNumberInput value={12.34} prefix="V2 " suffix=" x3" />);
+  fireEvent.change(input(), { target: { value: 'V2 12.34 x39', selectionStart: 12, selectionEnd: 12 } });
+  expect(input()).toHaveValue('V2 12.34 x3');
+  expect(input().selectionStart).toBe(8);
+});
+
+test('currency derives localized symbol, placement and default precision', () => {
+  render(<IntlNumberInput locale="pt-BR" currency="BRL" value={1234.56} />);
+  expect(input()).toHaveValue('R$\u00a01.234,56');
+
+  const { rerender } = render(<IntlNumberInput locale="ja-JP" currency="JPY" value={1500} />);
+  const inputs = screen.getAllByRole('spinbutton') as HTMLInputElement[];
+  expect(inputs[1]).toHaveValue('￥1,500');
+  rerender(<IntlNumberInput locale="en-US" currency="USD" prefix="USD " value={10} />);
+  expect(inputs[1]).toHaveValue('USD 10.00');
+});
+
+test('invalid currency code falls back gracefully without throwing', () => {
+  render(<IntlNumberInput locale="en-US" currency="INVALID_CODE" value={12.34} />);
+  expect(input()).toHaveValue('12.34');
+});
+
+test('allowEmpty supports blank initial state, placeholder, clearing and stepping from empty', () => {
+  const onChange = jest.fn();
+  const onBlur = jest.fn();
+  render(<IntlNumberInput allowEmpty placeholder="Enter amount" showStepButtons onChange={onChange} onBlur={onBlur} />);
+  expect(input()).toHaveValue('');
+  expect(input()).toHaveAttribute('placeholder', 'Enter amount');
+  expect(input()).not.toHaveAttribute('aria-valuenow');
+
+  fireEvent.change(input(), { target: { value: '1234' } });
+  expect(input()).toHaveValue('12.34');
+  expect(onChange.mock.calls[0].slice(1)).toEqual([12.34, '12.34']);
+
+  fireEvent.change(input(), { target: { value: '' } });
+  expect(input()).toHaveValue('');
+  expect(Number.isNaN(onChange.mock.calls[1][1])).toBe(true);
+  expect(onChange.mock.calls[1][2]).toBe('');
+
+  fireEvent.blur(input());
+  expect(Number.isNaN(onBlur.mock.calls[0][1])).toBe(true);
+  expect(onBlur.mock.calls[0][2]).toBe('');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Increase value' }));
+  expect(input()).toHaveValue('0.01');
+});
+
+test('allowEmpty accepts null value in controlled mode', () => {
+  render(<IntlNumberInput controlled allowEmpty value={null} placeholder="0.00" />);
+  expect(input()).toHaveValue('');
+});
+
+test('smart onPaste parses formatted currency and spreadsheet numbers', () => {
+  const onChange = jest.fn();
+  render(<IntlNumberInput locale="pt-BR" currency="BRL" onChange={onChange} />);
+
+  fireEvent.paste(input(), { clipboardData: { getData: () => 'R$ 1.500,00' } });
+  expect(onChange.mock.calls[0][1]).toBe(1500);
+  expect(input()).toHaveValue('R$\u00a01.500,00');
+
+  fireEvent.paste(input(), { clipboardData: { getData: () => '1,234.56' } });
+  expect(onChange.mock.calls[1][1]).toBe(1234.56);
+
+  fireEvent.paste(input(), { clipboardData: { getData: () => '-42.5' } });
+  expect(onChange.mock.calls[2][1]).toBe(-42.5);
+});
+
+test('entryMode direct allows typing decimal separator explicitly and formats on blur', () => {
+  const onChange = jest.fn();
+  render(<IntlNumberInput entryMode="direct" locale="en-US" onChange={onChange} />);
+
+  fireEvent.change(input(), { target: { value: '12' } });
+  expect(onChange.mock.calls[0][1]).toBe(12);
+  expect(input()).toHaveValue('12');
+
+  fireEvent.change(input(), { target: { value: '12.5' } });
+  expect(onChange.mock.calls[1][1]).toBe(12.5);
+  expect(input()).toHaveValue('12.5');
+
+  fireEvent.blur(input());
+  expect(input()).toHaveValue('12.50');
+});
+
+test('formValueMode numeric submits unformatted numeric value in FormData', () => {
+  const { container } = render(
+    <form>
+      <IntlNumberInput name="amount" formValueMode="numeric" prefix="$" value={1234.5} />
+    </form>
+  );
+  const form = container.querySelector('form')!;
+  const data = new FormData(form);
+  expect(data.get('amount')).toBe('1234.5');
+  expect(input()).not.toHaveAttribute('name');
+});
+
+test('onPaste respects locale decimal separator for 3-digit fractional values', () => {
+  const onChangeBr = jest.fn();
+  const { rerender } = render(<IntlNumberInput locale="pt-BR" precision={3} onChange={onChangeBr} />);
+  fireEvent.paste(input(), { clipboardData: { getData: () => '1,234' } });
+  expect(onChangeBr.mock.calls[0][1]).toBe(1.234);
+  fireEvent.paste(input(), { clipboardData: { getData: () => '1.234' } });
+  expect(onChangeBr.mock.calls[1][1]).toBe(1234);
+
+  const onChangeUs = jest.fn();
+  rerender(<IntlNumberInput locale="en-US" precision={3} onChange={onChangeUs} />);
+  fireEvent.paste(input(), { clipboardData: { getData: () => '1.234' } });
+  expect(onChangeUs.mock.calls[0][1]).toBe(1.234);
+  fireEvent.paste(input(), { clipboardData: { getData: () => '1,234' } });
+  expect(onChangeUs.mock.calls[1][1]).toBe(1234);
+});
+
+test('callback ref is not re-invoked on re-renders', () => {
+  const refSpy = jest.fn();
+  const { rerender } = render(<IntlNumberInput ref={refSpy} value={10} />);
+  expect(refSpy).toHaveBeenCalledTimes(1);
+  expect(refSpy).toHaveBeenLastCalledWith(input());
+
+  rerender(<IntlNumberInput ref={refSpy} value={20} />);
+  expect(refSpy).toHaveBeenCalledTimes(1);
+});
